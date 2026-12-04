@@ -49,3 +49,4 @@ app.*.map.json
 
 firebase.local.json
 android/app/google-services.json
+firebase.web.local.json

@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'design.dart';
 import 'models.dart';
 import 'reminders.dart';
 import 'store.dart';
@@ -71,12 +72,7 @@ class _HuellitasState extends State<Huellitas> {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Huellitas',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff15745d)),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
-      ),
-    ),
+    theme: agendaTheme(),
     locale: const Locale('es', 'BO'),
     supportedLocales: const [Locale('es', 'BO'), Locale('es')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -202,20 +198,9 @@ class _SignInPageState extends State<SignInPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(
-                  Icons.pets,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 52,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Huellitas',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineLarge,
-                ),
-                const Text(
-                  'La agenda de salud de tus mascotas',
-                  textAlign: TextAlign.center,
+                const AgendaCover(
+                  title: 'Huellitas',
+                  detail: 'La agenda de salud de tus mascotas',
                 ),
                 const SizedBox(height: 28),
                 if (widget.cloudIssue case final issue?)
@@ -451,11 +436,17 @@ class _DashboardState extends State<Dashboard> {
                       'Modo local · Los datos de prueba se guardan en este dispositivo.',
                     ),
                   ),
-                Text(
-                  tab == 0 ? 'Próximos cuidados' : 'Mis mascotas',
-                  style: Theme.of(context).textTheme.headlineMedium,
+                AgendaReveal(
+                  key: ValueKey(tab),
+                  child: AgendaCover(
+                    title: tab == 0 ? 'Próximos cuidados' : 'Mis mascotas',
+                    detail: tab == 0
+                        ? MaterialLocalizations.of(context)
+                              .formatFullDate(today)
+                        : '${items.length} ${items.length == 1 ? "mascota registrada" : "mascotas registradas"}',
+                  ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 22),
                 if (tab == 0 && events.isEmpty)
                   const Text(
                     'Cuando registres una próxima dosis, aparecerá aquí.',
@@ -527,9 +518,15 @@ class PetAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final photo = pet.photo;
-    return CircleAvatar(
-      backgroundImage: photo == null ? null : MemoryImage(base64Decode(photo)),
-      child: photo == null ? const Icon(Icons.pets) : null,
+    return Hero(
+      tag: 'portrait-${pet.id}',
+      child: CircleAvatar(
+        backgroundColor: pet.species == 'Gato' ? const Color(0xffffdcc2) : lime,
+        backgroundImage: photo == null
+            ? null
+            : MemoryImage(base64Decode(photo)),
+        child: photo == null ? const Icon(Icons.pets, color: pine) : null,
+      ),
     );
   }
 }
@@ -705,7 +702,23 @@ class _RecordDialogState extends State<RecordDialog> {
     });
     try {
       final saved = await widget.save();
-      if (mounted && saved) Navigator.pop(context);
+      if (mounted && saved) {
+        final messenger = ScaffoldMessenger.of(context);
+        Navigator.pop(context);
+        messenger.showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+            content: Row(
+              children: [
+                Icon(Icons.check_circle, color: lime),
+                SizedBox(width: 12),
+                Text('Cambios guardados'),
+              ],
+            ),
+          ),
+        );
+      }
     } on TimeoutException {
       if (mounted) {
         Navigator.pop(context);
@@ -868,6 +881,7 @@ class _PetFormState extends State<PetForm> {
         validator: requiredText,
       ),
       DropdownButtonFormField<String>(
+        isExpanded: true,
         initialValue: species,
         decoration: const InputDecoration(labelText: 'Especie'),
         items: menu(['Perro', 'Gato']),
@@ -879,6 +893,7 @@ class _PetFormState extends State<PetForm> {
         decoration: const InputDecoration(labelText: 'Raza (opcional)'),
       ),
       DropdownButtonFormField<String>(
+        isExpanded: true,
         initialValue: sex,
         decoration: const InputDecoration(labelText: 'Sexo'),
         items: menu(['Sin especificar', 'Hembra', 'Macho']),

@@ -2,6 +2,8 @@
 
 Agenda de salud para perros y gatos. Proyecto individual de Programación Móvil de Fabio Mateo Gorena Orellana.
 
+Abre `Huellitas.cmd` en Windows para ejecutar la versión web, probar el proyecto o generar el APK conectado a Firebase. El menú utiliza los archivos de configuración local descritos más abajo.
+
 ## Recorrido de demostración
 
 1. Inicia sesión o crea una cuenta con correo y contraseña. Para comprobar la nube, usa la compilación configurada con Firebase.
@@ -45,7 +47,7 @@ El APK de entrega queda en `build/app/outputs/flutter-apk/app-release.apk`. Para
 
 El proyecto Firebase de entrega es `huellitas-2a881`. Cloud Firestore usa la edición Standard en Santiago (`southamerica-west1`, plan Spark) y reglas de acceso por UID. La configuración local de Android quedó en `firebase.local.json` en la copia del Escritorio. La configuración para pruebas en navegador quedó en `firebase.web.local.json`. Para regenerarlas en otra instalación, consulta los pasos anteriores.
 
-Flutter Analyze terminó sin incidencias y pasaron las tres pruebas automatizadas. La comprobación directa de los servicios de Firebase confirmó el registro y acceso por contraseña, la escritura y lectura de una mascota y la denegación de lectura a otras cuentas y a visitantes anónimos. También se compiló la app web y se probó en el navegador el registro de cuenta, la creación de una mascota, el registro de una vacuna y la recuperación del próximo cuidado después de recargar la página. La prueba de notificaciones requiere una ejecución en Android.
+Flutter Analyze terminó sin incidencias y pasaron las cuatro pruebas automatizadas. La comprobación directa de los servicios de Firebase confirmó el registro y acceso por contraseña, la escritura y lectura de una mascota y la denegación de lectura a otras cuentas y a visitantes anónimos. También se compiló la app web y se probó en el navegador el registro de cuenta, la creación de una mascota, el registro de una vacuna y la recuperación del próximo cuidado después de recargar la página. La prueba de notificaciones requiere una ejecución en Android.
 
 ## Arquitectura y alcance
 

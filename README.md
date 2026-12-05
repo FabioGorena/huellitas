@@ -18,7 +18,7 @@ El modo local permite recorrer la agenda con datos de prueba persistentes en el 
 
 ## Preparación en Android
 
-Necesitas Flutter con Dart 3.14, el SDK de Android, Java 17 y un dispositivo o emulador. Ejecuta `flutter doctor -v` y `flutter pub get` desde el proyecto.
+Necesitas Flutter con Dart 3.14, el SDK de Android y un JDK compatible con Gradle. Este proyecto usa las plataformas Android 34 y 35 para sus plugins y la plataforma solicitada por Flutter para la aplicación. En Windows se usó el JDK incluido en Android Studio. Ejecuta `flutter doctor -v` y `flutter pub get` desde el proyecto.
 
 1. En Firebase Console, crea o selecciona el proyecto. Registra la app Android con el identificador `com.fabiogorena.huellitas`.
 2. Activa **Authentication → Sign-in method → Email/Password**.
@@ -62,3 +62,7 @@ Flutter Analyze terminó sin incidencias y pasaron las cuatro pruebas automatiza
 ## Evidencias y defensa
 
 Consulta `ENTREGAS.md` para preparar las capturas, el PR, el cierre de Trello y la defensa técnica.
+
+## Material de entrega
+
+La carpeta local `entrega/` reúne la versión web compilada, el informe, los resultados de Firebase, el video del modo local, la presentación y el respaldo de Git. Para ejecutar la copia web en Windows, extráela y abre `Abrir.cmd` con Python 3 instalado.

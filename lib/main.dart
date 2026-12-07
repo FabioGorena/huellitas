@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'design.dart';
+import 'care_list.dart';
 import 'models.dart';
 import 'reminders.dart';
 import 'store.dart';
@@ -321,6 +322,42 @@ class _DashboardState extends State<Dashboard> {
   Future<void> scheduling = Future.value();
   bool leaving = false;
   int tab = 0;
+  final search = TextEditingController();
+  String query = '';
+
+  Future<void> addCare(List<Pet> items) async {
+    final selected = items.length == 1
+        ? items.single
+        : await showModalBottomSheet<Pet>(
+            context: context,
+            useSafeArea: true,
+            showDragHandle: true,
+            builder: (sheet) => ListView(
+              shrinkWrap: true,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  child: Text(
+                    '¿Para qué mascota?',
+                    style: Theme.of(sheet).textTheme.headlineSmall,
+                  ),
+                ),
+                for (final pet in items)
+                  ListTile(
+                    leading: PetAvatar(pet),
+                    title: Text(pet.name),
+                    subtitle: Text(pet.species),
+                    onTap: () => Navigator.pop(sheet, pet),
+                  ),
+              ],
+            ),
+          );
+    if (selected == null || !mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => EntryForm(agenda, selected.id),
+    );
+  }
 
   @override
   void initState() {
@@ -340,6 +377,7 @@ class _DashboardState extends State<Dashboard> {
 
   @override
   void dispose() {
+    search.dispose();
     unawaited(updates.cancel());
     agenda.dispose();
     super.dispose();
@@ -380,13 +418,35 @@ class _DashboardState extends State<Dashboard> {
               try {
                 final enabled = await widget.reminders.enable();
                 if (enabled) await schedule(latest);
-                if (context.mounted) {
+                if (!context.mounted) return;
+                if (!enabled) {
                   message(
                     context,
-                    enabled
-                        ? 'Permiso concedido. Se programarán los próximos avisos.'
-                        : 'Puedes activar el permiso en los ajustes de Android.',
+                    'Puedes activar el permiso en los ajustes de Android.',
                   );
+                  return;
+                }
+                final sample = await showDialog<bool>(
+                  context: context,
+                  builder: (dialog) => AlertDialog(
+                    title: const Text('Recordatorios activos'),
+                    content: const Text(
+                      'El aviso se programa para dos días antes de la próxima dosis. Puedes probar cómo aparece en este teléfono.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialog, false),
+                        child: const Text('Cerrar'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(dialog, true),
+                        child: const Text('Probar aviso'),
+                      ),
+                    ],
+                  ),
+                );
+                if (sample == true && mounted && !leaving) {
+                  await widget.reminders.showSample();
                 }
               } catch (_) {
                 if (context.mounted) {
@@ -417,6 +477,9 @@ class _DashboardState extends State<Dashboard> {
         }
         final items = [...snapshot.requireData]
           ..sort((a, b) => a.name.compareTo(b.name));
+        final matches = items.where(
+          (pet) => pet.name.toLowerCase().contains(query),
+        );
         final today = DateUtils.dateOnly(DateTime.now());
         final events = [
           for (final pet in items)
@@ -447,31 +510,51 @@ class _DashboardState extends State<Dashboard> {
                   ),
                 ),
                 const SizedBox(height: 22),
-                if (tab == 0 && events.isEmpty)
-                  const Text(
-                    'Cuando registres una próxima dosis, aparecerá aquí.',
-                  ),
-                if (tab == 1 && items.isEmpty)
-                  const Text(
-                    'Agrega una mascota para empezar su carnet de salud.',
-                  ),
                 if (tab == 0)
-                  for (final (pet, entry) in events)
-                    Card(
-                      child: ListTile(
-                        leading: Icon(
-                          entry.kind == 'Vacuna'
-                              ? Icons.vaccines
-                              : Icons.medication_outlined,
-                        ),
-                        title: Text(entry.name),
-                        subtitle: Text('${pet.name} · ${entry.kind}'),
-                        trailing: Text(dateLabel(context, entry.due)),
-                        onTap: () => openPet(pet.id),
+                  CareList(
+                    events: events,
+                    today: today,
+                    hasPets: items.isNotEmpty,
+                    openPet: openPet,
+                    addCare: () => addCare(items),
+                  )
+                else ...[
+                  if (items.isNotEmpty) ...[
+                    TextField(
+                      controller: search,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        labelText: 'Buscar mascota',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Limpiar búsqueda',
+                                icon: const Icon(Icons.close),
+                                onPressed: () {
+                                  search.clear();
+                                  setState(() => query = '');
+                                },
+                              ),
                       ),
-                    )
-                else
-                  for (final pet in items)
+                      onChanged: (value) =>
+                          setState(() => query = value.trim().toLowerCase()),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (items.isEmpty)
+                    const AgendaEmpty(
+                      icon: Icons.pets,
+                      title: 'Tu primer carnet',
+                      detail: 'Toca Agregar mascota para guardar su perfil y sus cuidados.',
+                    ),
+                  if (items.isNotEmpty && matches.isEmpty)
+                    const AgendaEmpty(
+                      icon: Icons.search,
+                      title: 'Sin coincidencias',
+                      detail: 'Prueba con otro nombre o limpia la búsqueda.',
+                    ),
+                  for (final pet in matches)
                     Card(
                       child: ListTile(
                         leading: PetAvatar(pet),
@@ -485,6 +568,7 @@ class _DashboardState extends State<Dashboard> {
                         onTap: () => openPet(pet.id),
                       ),
                     ),
+                ],
               ],
             ),
           ),
@@ -617,8 +701,10 @@ class PetDetails extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             if (entries.isEmpty)
-              const Text(
-                'Aún no hay vacunas ni desparasitaciones registradas.',
+              const AgendaEmpty(
+                icon: Icons.medical_services_outlined,
+                title: 'Carnet sin registros',
+                detail: 'Agrega una vacuna o desparasitación para empezar el historial.',
               ),
             for (final item in entries)
               Card(

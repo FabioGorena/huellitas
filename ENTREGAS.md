@@ -25,7 +25,7 @@ Reúne evidencias reales de estos puntos:
 ## Guion de defensa · 5 minutos
 
 1. **Problema y público · 30 s.** El carnet en papel se puede perder. Huellitas organiza la salud de perros y gatos.
-2. **Recorrido · 2 min.** Abre tu cuenta, registra a Luna, carga una vacuna futura y vuelve a la agenda. Muestra también una desparasitación.
+2. **Recorrido · 2 min.** Abre tu cuenta, registra a Luna, carga una vacuna futura y vuelve a la agenda. Muestra también una desparasitación. Cambia entre Todos y Próximos 7 días y usa Buscar mascota para abrir su carnet.
 3. **Arquitectura · 1 min.** Explica Flutter, Firebase Auth, Firestore, reglas por UID, caché y notificaciones locales.
 4. **Pruebas · 1 min.** Muestra la misma agenda en una segunda instalación, comprueba el aislamiento entre cuentas y presenta evidencia de un aviso en Android.
 5. **Proceso · 30 s.** Enseña commits, rama, PR y tablero. Describe el trabajo que efectivamente hiciste y probaste.
@@ -40,7 +40,7 @@ Reúne evidencias reales de estos puntos:
 | Acceso desde otro dispositivo | Se cargan datos de la misma cuenta |
 | Acceso con otra cuenta | Se muestra una agenda independiente |
 | Fecha de próxima dosis | Se exige una fecha igual o posterior a la aplicación |
-| Cambio de fecha | Se actualiza la agenda y se reprograme el aviso |
+| Cambio de fecha | Se actualiza la agenda y se reprograma el aviso |
 | Eliminar un cuidado | Desaparece del carnet y de próximos cuidados |
 | Eliminar una mascota | Desaparece el perfil con su historial |
 | Permiso de notificación denegado | La agenda sigue disponible |

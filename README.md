@@ -4,14 +4,14 @@ Agenda de salud para perros y gatos. Proyecto individual de Programación Móvil
 
 Abre `Huellitas.cmd` en Windows para ejecutar la versión web, probar el proyecto o generar el APK conectado a Firebase. El menú utiliza los archivos de configuración local descritos más abajo.
 
-## Recorrido de demostración
+## Recorrido de demostración de la versión 1.1
 
 1. Inicia sesión o crea una cuenta con correo y contraseña. Para comprobar la nube, usa la compilación configurada con Firebase.
 2. Registra una mascota con nombre, especie y una foto de prueba. Abre **Mascotas** y entra en su perfil.
 3. En **Agregar cuidado**, registra una vacuna y una desparasitación. Elige la fecha de aplicación y una próxima dosis futura.
-4. Vuelve a **Inicio** y comprueba que aparecen los próximos cuidados.
+4. Vuelve a **Inicio** y selecciona **Próximos 7 días** para ver las dosis de hoy y los seis días siguientes. **Todos** recupera las fechas posteriores. Desde **Registrar cuidado** puedes elegir una mascota y añadir otra dosis. En **Mascotas**, la búsqueda filtra por nombre.
 5. Abre Huellitas en otro dispositivo con la misma cuenta y comprueba que el carnet aparece. Accede con una segunda cuenta de prueba y verifica que sus mascotas son independientes.
-6. En Android, activa los recordatorios con el icono de campana. La app programa el aviso dos días antes a las 09:00 del teléfono, o el día de la dosis si el aviso anterior ya pasó. Android puede ajustar la hora de entrega.
+6. En Android, activa los recordatorios con el icono de campana. **Probar aviso** envía una notificación de muestra después de conceder el permiso. La app programa el aviso dos días antes a las 09:00 del teléfono, o el día de la dosis si el aviso anterior ya pasó. Android puede ajustar la hora de entrega.
 7. Reinicia la app y verifica la persistencia. Para comprobar la caché de Firestore, carga primero la agenda con conexión y luego vuelve a consultarla sin conexión.
 
 El modo local permite recorrer la agenda con datos de prueba persistentes en el dispositivo. Para la Tarea 2, presenta el flujo con una cuenta y una escritura comprobada en Firestore.
@@ -47,7 +47,7 @@ El APK de entrega queda en `build/app/outputs/flutter-apk/app-release.apk`. Para
 
 El proyecto Firebase de entrega es `huellitas-2a881`. Cloud Firestore usa la edición Standard en Santiago (`southamerica-west1`, plan Spark) y reglas de acceso por UID. La configuración local de Android quedó en `firebase.local.json` en la copia del Escritorio. La configuración para pruebas en navegador quedó en `firebase.web.local.json`. Para regenerarlas en otra instalación, consulta los pasos anteriores.
 
-Flutter Analyze terminó sin incidencias y pasaron las cuatro pruebas automatizadas. La comprobación directa de los servicios de Firebase confirmó el registro y acceso por contraseña, la escritura y lectura de una mascota y la denegación de lectura a otras cuentas y a visitantes anónimos. También se compiló la app web y se probó en el navegador el registro de cuenta, la creación de una mascota, el registro de una vacuna y la recuperación del próximo cuidado después de recargar la página. La prueba de notificaciones requiere una ejecución en Android.
+Flutter Analyze terminó sin incidencias y pasaron las seis pruebas automatizadas. La prueba de agenda verifica búsqueda, filtro semanal y alta de cuidados desde Inicio. La prueba del canal Android comprueba la solicitud de un aviso a las 09:00 dos días antes de la dosis y la emisión de un aviso de muestra mediante un canal simulado. La comprobación directa de los servicios de Firebase confirmó el registro y acceso por contraseña, la escritura y lectura de una mascota y la denegación de lectura a otras cuentas y a visitantes anónimos. También se compiló la app web y se probó en el navegador el registro de cuenta, la creación de una mascota, el registro de una vacuna y la recuperación del próximo cuidado después de recargar la página. La prueba de notificaciones requiere una ejecución en Android.
 
 ## Arquitectura y alcance
 

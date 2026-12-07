@@ -29,6 +29,26 @@ class Reminders {
     return await android?.requestNotificationsPermission() ?? false;
   }
 
+  static const details = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'health_reminders',
+      'Recordatorios de salud',
+      channelDescription: 'Próximas vacunas y desparasitaciones',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+  );
+
+  Future<void> showSample() async {
+    if (!supported) return;
+    await _plugin.show(
+      0,
+      'Recordatorio de prueba',
+      'Los avisos de Huellitas están activos en este teléfono.',
+      details,
+    );
+  }
+
   Future<void> sync(List<Pet> pets) async {
     if (!supported) return;
     final plans = <int, (String, String, DateTime)>{};
@@ -40,8 +60,11 @@ class Reminders {
         final sameDay = DateTime(due.year, due.month, due.day, 9);
         final date = prior.isAfter(now) ? prior : sameDay;
         if (!date.isAfter(now)) continue;
-        var id = int.parse(entry.key.substring(0, 7), radix: 16) + 1;
-        while (plans.containsKey(id)) {
+        var id = '${pet.id}/${entry.key}'.codeUnits.fold<int>(
+          0,
+          (hash, unit) => (hash * 31 + unit) & 0x3fffffff,
+        );
+        while (id == 0 || plans.containsKey(id)) {
           id++;
         }
         plans[id] = (pet.name, entry.value.name, date);
@@ -57,15 +80,7 @@ class Reminders {
         'Próximo cuidado de $pet',
         name,
         tz.TZDateTime.from(date, tz.UTC),
-        const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'health_reminders',
-            'Recordatorios de salud',
-            channelDescription: 'Próximas vacunas y desparasitaciones',
-            importance: Importance.high,
-            priority: Priority.high,
-          ),
-        ),
+        details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     }

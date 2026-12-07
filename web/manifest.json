@@ -1,11 +1,11 @@
 {
-    "name": "huellitas",
-    "short_name": "huellitas",
+    "name": "Huellitas",
+    "short_name": "Huellitas",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#faf8f0",
+    "theme_color": "#153e35",
+    "description": "Carnet de salud y agenda de cuidados para perros y gatos.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
@@ -31,5 +31,6 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "lang": "es"
 }

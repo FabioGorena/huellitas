@@ -1,7 +1,7 @@
 name: huellitas
 description: Agenda de salud para perros y gatos.
 publish_to: none
-version: 1.1.0+2
+version: 1.2.0+3
 environment:
   sdk: ^3.14.0
 dependencies:

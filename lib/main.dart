@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'design.dart';
+import 'mascot.dart';
 import 'care_list.dart';
 import 'models.dart';
 import 'reminders.dart';
@@ -20,6 +21,25 @@ const _sender = String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID');
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final reminders = Reminders();
+  final startup = initializeServices(reminders);
+  runApp(
+    FutureBuilder<String?>(
+      future: startup,
+      builder: (context, state) {
+        if (state.connectionState == ConnectionState.done) {
+          return Huellitas(reminders: reminders, cloudIssue: state.data);
+        }
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: agendaTheme(),
+          home: const LoadingScreen(),
+        );
+      },
+    ),
+  );
+}
+
+Future<String?> initializeServices(Reminders reminders) async {
   try {
     await reminders.initialize();
   } catch (error) {
@@ -45,7 +65,32 @@ Future<void> main() async {
     }
   }
 
-  runApp(Huellitas(reminders: reminders, cloudIssue: cloudIssue));
+  return cloudIssue;
+}
+
+class LoadingScreen extends StatelessWidget {
+  const LoadingScreen({super.key});
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+    backgroundColor: lilac,
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(width: 240, height: 145, child: Hound(running: true)),
+          Text(
+            'Huellitas',
+            style: TextStyle(
+              fontSize: 32,
+              letterSpacing: -1.5,
+              color: pine,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class Huellitas extends StatefulWidget {
@@ -89,9 +134,7 @@ class _HuellitasState extends State<Huellitas> {
             stream: FirebaseAuth.instance.authStateChanges(),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
+                return const LoadingScreen();
               }
               final user = snapshot.data;
               return user == null
@@ -136,7 +179,7 @@ class _SignInPageState extends State<SignInPage> {
   final form = GlobalKey<FormState>();
   final email = TextEditingController();
   final password = TextEditingController();
-  bool register = false, busy = false;
+  bool register = false, busy = false, revealPassword = false;
   String? notice;
 
   @override
@@ -147,6 +190,7 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   Future<void> submit({bool reset = false}) async {
+    if (busy) return;
     if (reset
         ? !email.text.contains('@')
         : !(form.currentState?.validate() ?? false)) {
@@ -188,89 +232,172 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Form(
-            key: form,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const AgendaCover(
-                  title: 'Huellitas',
-                  detail: 'La agenda de salud de tus mascotas',
-                ),
-                const SizedBox(height: 28),
-                if (widget.cloudIssue case final issue?)
-                  Text(issue)
-                else ...[
-                  TextFormField(
-                    controller: email,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Correo electrónico',
-                    ),
-                    validator: (value) => (value ?? '').trim().contains('@')
-                        ? null
-                        : 'Correo inválido',
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: password,
-                    obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Contraseña'),
-                    validator: (value) => (value ?? '').length >= 6
-                        ? null
-                        : 'Al menos 6 caracteres',
-                  ),
-                  const SizedBox(height: 12),
-                  if (notice case final message?)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(message),
-                    ),
-                  FilledButton(
-                    onPressed: busy ? null : () => submit(),
-                    child: Text(
-                      busy
-                          ? 'Un momento…'
-                          : register
-                          ? 'Crear cuenta'
-                          : 'Iniciar sesión',
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: busy
-                        ? null
-                        : () => setState(() {
-                            register = !register;
-                            notice = null;
-                          }),
-                    child: Text(
-                      register ? 'Ya tengo cuenta' : 'Crear una cuenta',
-                    ),
-                  ),
-                  if (!register)
-                    TextButton(
-                      onPressed: busy ? null : () => submit(reset: true),
-                      child: const Text('Recuperar contraseña'),
-                    ),
-                ],
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  onPressed: busy ? null : widget.openDemo,
-                  child: const Text('Probar sin cuenta · modo local'),
-                ),
-              ],
+  Widget build(BuildContext context) {
+    final controls = Container(
+      decoration: BoxDecoration(
+        color: paper,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: edge),
+      ),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 400 ? 18 : 26),
+      child: Form(
+        key: form,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              register ? 'Crea tu cuenta' : 'Bienvenido',
+              style: const TextStyle(
+                color: ink,
+                fontSize: 32,
+                height: 1.05,
+                letterSpacing: -1.4,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
+            const SizedBox(height: 8),
+            Text(
+              register
+                  ? 'Guarda el carnet de tus mascotas.'
+                  : 'Entra para ver los próximos cuidados.',
+              style: const TextStyle(color: muted),
+            ),
+            const SizedBox(height: 24),
+            if (widget.cloudIssue case final issue?)
+              Text(issue)
+            else ...[
+              TextFormField(
+                controller: email,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(
+                  labelText: 'Correo electrónico',
+                  prefixIcon: Icon(Icons.alternate_email),
+                ),
+                validator: (v) =>
+                    (v ?? '').trim().contains('@') ? null : 'Correo inválido',
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: password,
+                obscureText: !revealPassword,
+                autofillHints: [
+                  register ? AutofillHints.newPassword : AutofillHints.password,
+                ],
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) {
+                  if (!busy) submit();
+                },
+                decoration: InputDecoration(
+                  labelText: 'Contraseña',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    tooltip: revealPassword
+                        ? 'Ocultar contraseña'
+                        : 'Mostrar contraseña',
+                    icon: Icon(
+                      revealPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                    onPressed: () =>
+                        setState(() => revealPassword = !revealPassword),
+                  ),
+                ),
+                validator: (v) =>
+                    (v ?? '').length >= 6 ? null : 'Al menos 6 caracteres',
+              ),
+              if (!register)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: busy ? null : () => submit(reset: true),
+                    child: const Text('Recuperar contraseña'),
+                  ),
+                ),
+              if (notice case final msg?)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(msg, style: const TextStyle(color: pine)),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: busy ? null : () => submit(),
+                icon: Icon(busy ? Icons.pets : Icons.arrow_forward),
+                label: Text(
+                  busy
+                      ? 'Un momento…'
+                      : register
+                      ? 'Crear cuenta'
+                      : 'Iniciar sesión',
+                ),
+              ),
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () => setState(() {
+                        register = !register;
+                        notice = null;
+                        revealPassword = false;
+                      }),
+                child: Text(register ? 'Ya tengo cuenta' : 'Crear una cuenta'),
+              ),
+            ],
+            const SizedBox(height: 8),
+            const Divider(color: edge, height: 1),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: busy ? null : widget.openDemo,
+              icon: const Icon(Icons.explore_outlined, size: 19),
+              label: const Text('Probar sin cuenta · modo local'),
+            ),
+          ],
         ),
       ),
-    ),
-  );
+    );
+    return Scaffold(
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final wide = box.maxWidth >= 760;
+            final cover = WelcomeCover(wide: wide, running: busy);
+            return Center(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(wide ? 32 : 16),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: wide ? 960 : 460),
+                  child: AgendaReveal(
+                    child: wide
+                        ? IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(flex: 11, child: cover),
+                                const SizedBox(width: 16),
+                                Expanded(flex: 10, child: controls),
+                              ],
+                            ),
+                          )
+                        : Column(
+                            children: [
+                              cover,
+                              const SizedBox(height: 12),
+                              controls,
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
 
 String dateLabel(BuildContext context, DateTime value) =>
@@ -488,7 +615,7 @@ class _DashboardState extends State<Dashboard> {
         ]..sort((a, b) => a.$2.due.compareTo(b.$2.due));
         return Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: const BoxConstraints(maxWidth: 820),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
               children: [
@@ -496,7 +623,12 @@ class _DashboardState extends State<Dashboard> {
                   const Padding(
                     padding: EdgeInsets.only(bottom: 16),
                     child: Text(
-                      'Modo local · Los datos de prueba se guardan en este dispositivo.',
+                      'Modo local · Guardado en este dispositivo',
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 AgendaReveal(
@@ -677,75 +809,94 @@ class PetDetails extends StatelessWidget {
             ),
           ],
         ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
-          children: [
-            ListTile(
-              leading: PetAvatar(pet),
-              title: Text(pet.name),
-              subtitle: Text(
-                [
-                  pet.species,
-                  pet.breed,
-                  pet.sex,
-                  if (pet.born case final born?)
-                    'Nacimiento: ${dateLabel(context, born)}',
-                  if (pet.weight case final weight?) '$weight kg',
-                ].where((text) => text.isNotEmpty).join(' · '),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Carnet de salud',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            if (entries.isEmpty)
-              const AgendaEmpty(
-                icon: Icons.medical_services_outlined,
-                title: 'Carnet sin registros',
-                detail: 'Agrega una vacuna o desparasitación para empezar el historial.',
-              ),
-            for (final item in entries)
-              Card(
-                child: ListTile(
-                  title: Text(item.value.name),
-                  subtitle: Text(
-                    [
-                      item.value.kind,
-                      if (item.value.professional.isNotEmpty)
-                        item.value.professional,
-                      'Aplicada: ${dateLabel(context, item.value.date)}',
-                      'Próxima: ${dateLabel(context, item.value.due)}',
-                    ].join(' · '),
-                  ),
-                  onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => EntryForm(agenda, pet.id, item: item),
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline),
-                    tooltip: 'Eliminar registro',
-                    onPressed: () async {
-                      if (!await confirm(
-                        context,
-                        '¿Eliminar este registro?',
-                        item.value.name,
-                      )) {
-                        return;
-                      }
-                      try {
-                        await agenda.saveEntry(pet.id, item.key, null);
-                      } catch (_) {
-                        if (context.mounted) {
-                          message(context, 'No se pudo eliminar el registro.');
-                        }
-                      }
-                    },
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
+              children: [
+                Card(
+                  color: const Color(0xffeadffc),
+                  child: ListTile(
+                    leading: PetAvatar(pet),
+                    title: Text(pet.name),
+                    subtitle: Text(
+                      [
+                        pet.species,
+                        pet.breed,
+                        pet.sex,
+                        if (pet.born case final born?)
+                          'Nacimiento: ${dateLabel(context, born)}',
+                        if (pet.weight case final weight?) '$weight kg',
+                      ].where((text) => text.isNotEmpty).join(' · '),
+                    ),
                   ),
                 ),
-              ),
-          ],
+                const SizedBox(height: 12),
+                Text(
+                  'Carnet de salud',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                if (entries.isEmpty)
+                  const AgendaEmpty(
+                    icon: Icons.medical_services_outlined,
+                    title: 'Carnet sin registros',
+                    detail: 'Agrega una vacuna o desparasitación para empezar el historial.',
+                  ),
+                for (final item in entries)
+                  Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: Color(0xffe7efc7),
+                        child: Icon(
+                          Icons.medical_services_outlined,
+                          color: pine,
+                          size: 20,
+                        ),
+                      ),
+                      title: Text(item.value.name),
+                      subtitle: Text(
+                        [
+                          item.value.kind,
+                          if (item.value.professional.isNotEmpty)
+                            item.value.professional,
+                          'Aplicada: ${dateLabel(context, item.value.date)}',
+                          'Próxima: ${dateLabel(context, item.value.due)}',
+                        ].join(' · '),
+                      ),
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => EntryForm(agenda, pet.id, item: item),
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: 'Eliminar registro',
+                        onPressed: () async {
+                          if (!await confirm(
+                            context,
+                            '¿Eliminar este registro?',
+                            item.value.name,
+                          )) {
+                            return;
+                          }
+                          try {
+                            await agenda.saveEntry(pet.id, item.key, null);
+                          } catch (_) {
+                            if (context.mounted) {
+                              message(
+                                context,
+                                'No se pudo eliminar el registro.',
+                              );
+                            }
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => showDialog<void>(
@@ -781,7 +932,7 @@ class _RecordDialogState extends State<RecordDialog> {
   String? error;
 
   Future<void> submit() async {
-    if (!(form.currentState?.validate() ?? false)) return;
+    if (busy || !(form.currentState?.validate() ?? false)) return;
     setState(() {
       busy = true;
       error = null;
@@ -824,6 +975,7 @@ class _RecordDialogState extends State<RecordDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
     title: Text(widget.title),
     content: SizedBox(
       width: 380,
@@ -966,24 +1118,24 @@ class _PetFormState extends State<PetForm> {
         decoration: const InputDecoration(labelText: 'Nombre'),
         validator: requiredText,
       ),
-      DropdownButtonFormField<String>(
-        isExpanded: true,
-        initialValue: species,
-        decoration: const InputDecoration(labelText: 'Especie'),
-        items: menu(['Perro', 'Gato']),
-        onChanged: (value) => setState(() => species = value!),
+      SelectField(
+        label: 'Especie',
+        icon: Icons.pets,
+        value: species,
+        options: const ['Perro', 'Gato'],
+        onChanged: (value) => setState(() => species = value),
       ),
       TextFormField(
         controller: breed,
         maxLength: 60,
         decoration: const InputDecoration(labelText: 'Raza (opcional)'),
       ),
-      DropdownButtonFormField<String>(
-        isExpanded: true,
-        initialValue: sex,
-        decoration: const InputDecoration(labelText: 'Sexo'),
-        items: menu(['Sin especificar', 'Hembra', 'Macho']),
-        onChanged: (value) => setState(() => sex = value!),
+      SelectField(
+        label: 'Sexo',
+        icon: Icons.badge_outlined,
+        value: sex,
+        options: const ['Sin especificar', 'Hembra', 'Macho'],
+        onChanged: (value) => setState(() => sex = value),
       ),
       TextFormField(
         controller: weight,
@@ -995,7 +1147,9 @@ class _PetFormState extends State<PetForm> {
             ? null
             : 'Introduce un peso válido',
       ),
-      OutlinedButton(
+      DateFieldButton(
+        label: 'Fecha de nacimiento (opcional)',
+        value: born,
         onPressed: () async {
           final value = await chooseDate(
             context,
@@ -1005,11 +1159,6 @@ class _PetFormState extends State<PetForm> {
           );
           if (mounted && value != null) setState(() => born = value);
         },
-        child: Text(
-          born == null
-              ? 'Fecha de nacimiento (opcional)'
-              : dateLabel(context, born!),
-        ),
       ),
     ],
     save: () async {
@@ -1032,10 +1181,6 @@ class _PetFormState extends State<PetForm> {
     },
   );
 }
-
-List<DropdownMenuItem<String>> menu(List<String> choices) => choices
-    .map((choice) => DropdownMenuItem(value: choice, child: Text(choice)))
-    .toList();
 
 class EntryForm extends StatefulWidget {
   const EntryForm(this.agenda, this.petId, {super.key, this.item});
@@ -1069,16 +1214,16 @@ class _EntryFormState extends State<EntryForm> {
   Widget build(BuildContext context) => RecordDialog(
     title: widget.item == null ? 'Registrar cuidado' : 'Editar cuidado',
     fields: [
-      DropdownButtonFormField<String>(
-        initialValue: kind,
-        isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Tipo'),
-        items: menu([
+      SelectField(
+        label: 'Tipo',
+        icon: Icons.medical_services_outlined,
+        value: kind,
+        options: const [
           'Vacuna',
           'Desparasitación interna',
           'Desparasitación externa',
-        ]),
-        onChanged: (value) => setState(() => kind = value!),
+        ],
+        onChanged: (value) => setState(() => kind = value),
       ),
       TextFormField(
         controller: name,
@@ -1091,7 +1236,9 @@ class _EntryFormState extends State<EntryForm> {
         maxLength: 80,
         decoration: const InputDecoration(labelText: 'Veterinario (opcional)'),
       ),
-      OutlinedButton(
+      DateFieldButton(
+        label: 'Aplicación',
+        value: applied,
         onPressed: () async {
           final value = await chooseDate(
             context,
@@ -1106,7 +1253,6 @@ class _EntryFormState extends State<EntryForm> {
             });
           }
         },
-        child: Text('Aplicación: ${dateLabel(context, applied)}'),
       ),
       FormField<DateTime>(
         key: ValueKey(due),
@@ -1116,7 +1262,9 @@ class _EntryFormState extends State<EntryForm> {
         builder: (field) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            OutlinedButton(
+            DateFieldButton(
+              label: 'Elegir próxima dosis',
+              value: due,
               onPressed: () async {
                 final value = await chooseDate(
                   context,
@@ -1126,11 +1274,6 @@ class _EntryFormState extends State<EntryForm> {
                 );
                 if (mounted && value != null) setState(() => due = value);
               },
-              child: Text(
-                due == null
-                    ? 'Elegir próxima dosis'
-                    : 'Próxima: ${dateLabel(context, due!)}',
-              ),
             ),
             if (field.errorText case final detail?)
               Text(

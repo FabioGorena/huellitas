@@ -3,7 +3,7 @@
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
-  <meta name="theme-color" content="#153e35">
+  <meta name="theme-color" content="#422762">
   <meta name="description" content="Carnet de salud y agenda de cuidados para perros y gatos.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Huellitas">
@@ -12,13 +12,19 @@
   <link rel="manifest" href="manifest.json">
   <title>Huellitas</title>
   <style>
-    body { margin: 0; background: #faf8f0; }
-    #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: #153e35; font: 600 18px system-ui, sans-serif; }
-    #loading img { border-radius: 22px; }
+    body { margin: 0; background: #d2b9f6; }
+    #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: #422762; font: 600 18px system-ui, sans-serif; }
+    #loading { font-size: 20px; letter-spacing: -.04em; }
+    .trail { display: flex; gap: 9px; align-items: center; height: 28px; }
+    .trail span { display: block; width: 12px; height: 12px; border-radius: 50%; background: #422762; animation: bound .9s ease-in-out infinite alternate; }
+    .trail span:nth-child(2) { animation-delay: .15s; }
+    .trail span:nth-child(3) { animation-delay: .3s; }
+    @keyframes bound { from { transform: translateY(3px); opacity: .5; } to { transform: translateY(-6px); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .trail span { animation: none; } }
   </style>
 </head>
 <body>
-  <div id="loading" role="status"><img src="icons/Icon-192.png" width="76" height="76" alt="">Abriendo Huellitas…</div>
+  <div id="loading" role="status"><div class="trail" aria-hidden="true"><span></span><span></span><span></span></div>Abriendo Huellitas…</div>
   <script>window.addEventListener('flutter-first-frame', () => document.getElementById('loading')?.remove(), {once: true});</script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

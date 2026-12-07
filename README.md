@@ -4,7 +4,7 @@ Agenda de salud para perros y gatos. Proyecto individual de Programación Móvil
 
 Abre `Huellitas.cmd` en Windows para ejecutar la versión web, probar el proyecto o generar el APK conectado a Firebase. El menú utiliza los archivos de configuración local descritos más abajo.
 
-## Recorrido de demostración de la versión 1.1
+## Recorrido de demostración de la versión 1.2
 
 1. Inicia sesión o crea una cuenta con correo y contraseña. Para comprobar la nube, usa la compilación configurada con Firebase.
 2. Registra una mascota con nombre, especie y una foto de prueba. Abre **Mascotas** y entra en su perfil.
@@ -47,7 +47,7 @@ El APK de entrega queda en `build/app/outputs/flutter-apk/app-release.apk`. Para
 
 El proyecto Firebase de entrega es `huellitas-2a881`. Cloud Firestore usa la edición Standard en Santiago (`southamerica-west1`, plan Spark) y reglas de acceso por UID. La configuración local de Android quedó en `firebase.local.json` en la copia del Escritorio. La configuración para pruebas en navegador quedó en `firebase.web.local.json`. Para regenerarlas en otra instalación, consulta los pasos anteriores.
 
-Flutter Analyze terminó sin incidencias y pasaron las seis pruebas automatizadas. La prueba de agenda verifica búsqueda, filtro semanal y alta de cuidados desde Inicio. La prueba del canal Android comprueba la solicitud de un aviso a las 09:00 dos días antes de la dosis y la emisión de un aviso de muestra mediante un canal simulado. La comprobación directa de los servicios de Firebase confirmó el registro y acceso por contraseña, la escritura y lectura de una mascota y la denegación de lectura a otras cuentas y a visitantes anónimos. También se compiló la app web y se probó en el navegador el registro de cuenta, la creación de una mascota, el registro de una vacuna y la recuperación del próximo cuidado después de recargar la página. La prueba de notificaciones requiere una ejecución en Android.
+Flutter Analyze terminó sin incidencias y pasaron las ocho pruebas automatizadas. Las pruebas de interfaz cubren el acceso en escritorio y teléfono, el cambio de especie y la cancelación del selector. La prueba de agenda verifica búsqueda, filtro semanal y alta de cuidados desde Inicio. La prueba del canal Android comprueba la solicitud de un aviso a las 09:00 dos días antes de la dosis y la emisión de un aviso de muestra mediante un canal simulado. La comprobación directa de los servicios de Firebase confirmó el registro y acceso por contraseña, la escritura y lectura de una mascota y la denegación de lectura a otras cuentas y a visitantes anónimos. También se compiló la app web y se probó en el navegador el registro de cuenta, la creación de una mascota, el registro de una vacuna y la recuperación del próximo cuidado después de recargar la página. La prueba de notificaciones requiere una ejecución en Android.
 
 ## Arquitectura y alcance
 
